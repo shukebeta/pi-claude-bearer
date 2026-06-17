@@ -39,6 +39,22 @@ pi -e npm:@gotgenes/pi-anthropic-auth
 2. Select a Claude Pro/Max model and start chatting. The extension handles compatibility transparently.
 3. API-key behavior is unaffected; the extension's changes apply only to OAuth sessions.
 
+### Long-Lived Token
+
+If you have an Anthropic OAuth access token with an extended validity period (e.g. one year), you can skip the browser login flow entirely.
+
+Set the token in your environment before launching pi:
+
+```bash
+export ANTHROPIC_OAUTH_TOKEN=sk-ant-oat01-...
+```
+
+Then run `/login anthropic` once.
+The extension detects the environment variable, stores the token as credentials, and skips the browser flow.
+Subsequent requests use the token directly — no refresh is attempted as long as the token remains valid.
+
+Once the token is stored, you can unset the environment variable; pi re-uses the stored credentials on future launches.
+
 ## Development
 
 ### Requirements
