@@ -57,6 +57,8 @@ Once the token is stored, you can unset the environment variable; pi re-uses the
 
 This fork adds support for routing all Anthropic requests through a local proxy — useful when you want to spread load across multiple Claude Pro/Max accounts so that one account's 5-hour usage window expiring mid-session doesn't interrupt your work.
 
+It is designed to work with [shukebeta/agent-quota-gateway](https://github.com/shukebeta/agent-quota-gateway), a gateway that rotates across multiple Anthropic accounts automatically.
+
 Configure `~/.pi/agent/models.json`:
 
 ```json
