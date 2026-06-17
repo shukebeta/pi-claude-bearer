@@ -7,13 +7,7 @@ import type {
   SimpleStreamOptions,
 } from "@earendil-works/pi-ai";
 import { test } from "vitest";
-import {
-  createAnthropicOAuthStreamSimple,
-  isAnthropicOAuthToken,
-} from "#src/oauth-transport";
-
-const OAUTH_TOKEN = "sk-ant-oat01-example-access-token";
-const API_KEY = "sk-ant-api03-example-key";
+import { createAnthropicOAuthStreamSimple } from "#src/oauth-transport";
 
 const STREAM_STUB = {
   __stub: true,
@@ -75,32 +69,25 @@ function systemTexts(payload: unknown): string[] {
     : [];
 }
 
-test("isAnthropicOAuthToken recognizes only sk-ant-oat access tokens", () => {
-  assert.equal(isAnthropicOAuthToken(OAUTH_TOKEN), true);
-  assert.equal(isAnthropicOAuthToken(API_KEY), false);
-  assert.equal(isAnthropicOAuthToken(undefined), false);
-  assert.equal(isAnthropicOAuthToken(""), false);
-});
-
 test("delegates to the underlying transport with composed options", () => {
   const { delegate, calls } = createCapturingDelegate();
   const wrapped = createAnthropicOAuthStreamSimple(delegate);
 
-  const result = wrapped(MODEL, CONTEXT, { apiKey: OAUTH_TOKEN });
+  const result = wrapped(MODEL, CONTEXT, { apiKey: "any-key" });
 
   assert.equal(result, STREAM_STUB);
   assert.equal(calls.length, 1);
   assert.equal(calls[0]?.model, MODEL);
   assert.equal(calls[0]?.context, CONTEXT);
-  assert.equal(calls[0]?.options?.apiKey, OAUTH_TOKEN);
+  assert.equal(calls[0]?.options?.apiKey, "any-key");
   assert.equal(typeof calls[0]?.options?.onPayload, "function");
 });
 
-test("shapes the payload for OAuth access tokens", async () => {
+test("shapes the payload for every anthropic request", async () => {
   const { delegate, calls } = createCapturingDelegate();
   const wrapped = createAnthropicOAuthStreamSimple(delegate);
 
-  wrapped(MODEL, CONTEXT, { apiKey: OAUTH_TOKEN });
+  wrapped(MODEL, CONTEXT, { apiKey: "any-key" });
   const onPayload = calls[0]?.options?.onPayload;
   assert.ok(onPayload);
 
@@ -112,24 +99,6 @@ test("shapes the payload for OAuth access tokens", async () => {
     texts.some((text) =>
       text.includes("You are Claude Code, Anthropic's official CLI"),
     ),
-  );
-});
-
-test("leaves the payload untouched for API-key requests", async () => {
-  const { delegate, calls } = createCapturingDelegate();
-  const wrapped = createAnthropicOAuthStreamSimple(delegate);
-
-  wrapped(MODEL, CONTEXT, { apiKey: API_KEY });
-  const onPayload = calls[0]?.options?.onPayload;
-  assert.ok(onPayload);
-
-  const input = samplePayload();
-  const result = await onPayload(input, MODEL);
-  const texts = systemTexts(result);
-
-  assert.equal(result, input);
-  assert.ok(
-    !texts.some((text) => text.includes("x-anthropic-billing-header:")),
   );
 });
 
@@ -146,7 +115,7 @@ test("composes a caller-provided onPayload before shaping", async () => {
   };
 
   wrapped(MODEL, CONTEXT, {
-    apiKey: OAUTH_TOKEN,
+    apiKey: "any-key",
     onPayload: callerOnPayload,
   });
   const onPayload = calls[0]?.options?.onPayload;
@@ -165,7 +134,7 @@ test("falls back to the original payload when caller onPayload returns undefined
   const wrapped = createAnthropicOAuthStreamSimple(delegate);
 
   wrapped(MODEL, CONTEXT, {
-    apiKey: OAUTH_TOKEN,
+    apiKey: "any-key",
     onPayload: () => undefined,
   });
   const onPayload = calls[0]?.options?.onPayload;
