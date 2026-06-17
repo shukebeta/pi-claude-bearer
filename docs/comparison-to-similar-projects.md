@@ -1,6 +1,6 @@
 # Comparison to Similar Projects
 
-This document captures how `pi-anthropic-auth` compares to other projects solving closely related Anthropic OAuth compatibility problems.
+This document captures how `pi-claude-bearer` compares to other projects solving closely related Claude bearer-token compatibility problems.
 
 The goal is not to copy every neighboring implementation.
 It is to understand what each project optimized for, what lessons appear genuinely reusable, and which choices do not fit this repository's intentionally minimal design.
@@ -9,20 +9,19 @@ As more related projects appear, this document can grow into a running compariso
 
 ## This Project's Design Goal
 
-`pi-anthropic-auth` is intentionally a thin override of Pi's built-in `anthropic` provider.
+`pi-claude-bearer` is intentionally a thin override of Pi's built-in `anthropic` provider.
 
 The current design tries to preserve:
 
 1. the built-in provider name: `anthropic`
 2. Pi's built-in model list
-3. normal Anthropic API-key behavior
-4. the native `/login anthropic` user experience
-5. Pi's built-in Anthropic transport unless a proven compatibility gap requires replacing it
+3. the native `/login anthropic` user experience
+4. Pi's built-in Anthropic transport unless a proven compatibility gap requires shaping it
 
 In practice, that means preferring:
 
-1. small OAuth-specific auth hardening
-2. request shaping in `before_provider_request`
+1. small bearer-token or proxy-specific auth hardening
+2. request shaping in the anthropic transport wrapper
 3. minimal system-prompt shaping only when needed
 4. narrow fixes for known Anthropic validation issues
 
@@ -30,7 +29,7 @@ In practice, that means preferring:
 
 | Project | Host app | Approach | Similarity to this repo |
 | --- | --- | --- | --- |
-| [`pi-anthropic-auth`](https://github.com/gotgenes/pi-anthropic-auth) | Pi | Thin built-in provider override plus payload shaping | Baseline |
+| [`pi-claude-bearer`](https://github.com/shukebeta/pi-claude-bearer) | Pi | Thin built-in provider override plus payload shaping | Baseline |
 | [`pi-anthropic-oauth`](https://github.com/leohenon/pi-anthropic-oauth) | Pi | Fuller provider replacement with custom `streamSimple` transport | Similar goal, heavier implementation |
 | [`opencode-anthropic-auth`](https://github.com/ex-machina-co/opencode-anthropic-auth/) | OpenCode | Anthropic OAuth compatibility plugin for OpenCode | Important source of compatibility lessons, but for a different host architecture |
 

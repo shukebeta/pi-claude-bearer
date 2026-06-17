@@ -15,7 +15,7 @@ function warnTerminatorMissingOnce(): void {
   }
   warnedTerminatorMissing = true;
   console.warn(
-    "[pi-anthropic-auth] Pi default preamble terminator not found; falling back to '# Project Context' anchor. " +
+    "[pi-claude-bearer] Pi default preamble terminator not found; falling back to '# Project Context' anchor. " +
       "Upstream Pi may have reworded its preamble — update PI_DEFAULT_PROMPT_TERMINATOR.",
   );
 }

@@ -13,15 +13,15 @@ export default function (pi: ExtensionAPI) {
   // Re-register the built-in `anthropic` provider with:
   //   1. our OAuth login + refresh override (`oauth`), and
   //   2. a thin transport wrapper (`streamSimple`) that applies Claude Code
-  //      OAuth request shaping on every Anthropic call path.
+  //      request shaping on every Anthropic call path.
   //
   // Omitting `models` preserves Pi's built-in Anthropic model list.  The
   // transport wrapper replaces our previous `before_provider_request` handler:
-  // that hook only fires for the interactive agent loop, so auxiliary OAuth
-  // requests (built-in compaction, third-party background agents) bypassed it
-  // and failed with Anthropic "extra usage" 400s.  Registering `streamSimple`
-  // routes through Pi's singleton API registry, so the same shaping now covers
-  // the main loop, `completeSimple` compaction, and `agentLoop` background work.
+  // that hook only fires for the interactive agent loop, so auxiliary requests
+  // (built-in compaction, third-party background agents) bypassed it.
+  // Registering `streamSimple` routes through Pi's singleton API registry, so
+  // the same shaping now covers the main loop, `completeSimple` compaction, and
+  // `agentLoop` background work.
   pi.registerProvider("anthropic", {
     oauth: anthropicOAuthOverride,
     ...(builtinTransport

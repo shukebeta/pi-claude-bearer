@@ -224,14 +224,11 @@ function shouldLogRequestDebug(messages: MessageParam[]): boolean {
 }
 
 /**
- * Applies Anthropic Claude Code OAuth shaping to a built provider payload.
+ * Applies Claude bearer / proxy shaping to a built provider payload.
  *
- * This function assumes the caller has already confirmed the request is an
- * Anthropic OAuth request.  OAuth gating lives at the transport seam
- * (`createAnthropicOAuthStreamSimple`), which only invokes this shaping when
- * the request carries an `sk-ant-oat` access token.  We therefore do not
- * sniff system-prompt markers here; non-Anthropic-messages payloads are still
- * returned untouched as a structural guard.
+ * The transport wrapper already scopes this function to Pi's `anthropic`
+ * provider, so we only keep the structural guard for non-Anthropic messages
+ * payloads.
  */
 export function shapeAnthropicOAuthPayload(payload: unknown): unknown {
   if (!isAnthropicMessagesPayload(payload)) {

@@ -1,7 +1,7 @@
 ---
 name: anthropic
-description: Anthropic Claude Pro/Max OAuth compatibility workflow for this repo. Use when debugging Anthropic OAuth failures, misleading extra-usage errors, Pi request shaping, prompt fingerprinting, or deciding between hook-based fixes and deeper provider overrides.
-compatibility: Intended for the pi-anthropic-auth repository and Pi Anthropic OAuth investigations.
+description: Anthropic Claude bearer-token and proxy compatibility workflow for this repo. Use when debugging Anthropic OAuth failures, misleading extra-usage errors, Pi request shaping, prompt fingerprinting, or deciding between hook-based fixes and deeper provider overrides.
+compatibility: Intended for the pi-claude-bearer repository and Pi Anthropic compatibility investigations.
 ---
 
 # Anthropic OAuth Compatibility
@@ -35,7 +35,7 @@ compatibility: Intended for the pi-anthropic-auth repository and Pi Anthropic OA
 - The billing block must not add `cache_control`, or Anthropic can reject the request for exceeding the cache-control block limit.
 - Assistant message ordering must be normalized when Pi serializes `[tool_use..., text]` for Anthropic.
 - Pi's default system prompt can act as an Anthropic fingerprint and trigger disguised rejection errors.
-- Shaping runs in a thin `streamSimple` transport wrapper (delegating to Pi's `streamSimpleAnthropic`), so it applies to every OAuth call path — main loop, `completeSimple` compaction, and `agentLoop` background agents — gated on the `sk-ant-oat` token.
+- Shaping runs in a thin `streamSimple` transport wrapper (delegating to Pi's `streamSimpleAnthropic`), so it applies to every anthropic-provider call path — main loop, `completeSimple` compaction, and `agentLoop` background agents.
 
 ## Fast Debugging Workflow
 
@@ -48,7 +48,7 @@ pi \
   --model anthropic/claude-haiku-4-5 \
   --no-session \
   --tools read,grep,find,ls \
-  -e /Users/chris/development/pi/pi-anthropic-auth/src/index.ts \
+  -e /Users/chris/development/pi/pi-claude-bearer/src/index.ts \
   -p "How many lines are in @AGENTS.md ?"
 ```
 
@@ -84,7 +84,7 @@ All request shaping runs in the transport wrapper (`src/oauth-transport.ts`), wh
 - assistant message ordering normalization
 - system prompt de-fingerprinting (replaces Pi's default preamble with a minimal neutral prompt)
 
-Gate on the `sk-ant-oat` access-token prefix (`options.apiKey`), the same signal Pi uses internally.
+Scope shaping to the `anthropic` provider instead of token shape.
 This covers every OAuth call path, including compaction and background agents.
 
 ### Why not `before_provider_request` or `before_agent_start`

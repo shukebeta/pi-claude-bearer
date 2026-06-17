@@ -1,7 +1,7 @@
 ---
 name: pi-cli-repro
 description: Fast Pi CLI reproduction workflow for this repo. Use when debugging extension behavior through the real pi executable, especially for Anthropic OAuth failures, prompt shaping, request payload inspection, or validating changes without waiting on manual retries.
-compatibility: Intended for pi-anthropic-auth and a local pi installation with CLI access.
+compatibility: Intended for pi-claude-bearer and a local pi installation with CLI access.
 ---
 
 # Pi CLI Repro
@@ -24,7 +24,7 @@ pi \
   --model anthropic/claude-haiku-4-5 \
   --no-session \
   --tools read,grep,find,ls \
-  -e /Users/chris/development/pi/pi-anthropic-auth/src/index.ts \
+  -e /Users/chris/development/pi/pi-claude-bearer/src/index.ts \
   -p "How many lines are in @AGENTS.md ?"
 ```
 

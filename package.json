@@ -1,7 +1,7 @@
 {
-  "name": "@gotgenes/pi-anthropic-auth",
+  "name": "pi-claude-bearer",
   "version": "0.5.1",
-  "description": "Pi extension package for Anthropic OAuth compatibility",
+  "description": "Pi extension package for Claude bearer token compatibility",
   "author": {
     "name": "Chris Lasher"
   },
@@ -26,11 +26,11 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/gotgenes/pi-anthropic-auth.git"
+    "url": "git+https://github.com/shukebeta/pi-claude-bearer.git"
   },
-  "homepage": "https://github.com/gotgenes/pi-anthropic-auth#readme",
+  "homepage": "https://github.com/shukebeta/pi-claude-bearer#readme",
   "bugs": {
-    "url": "https://github.com/gotgenes/pi-anthropic-auth/issues"
+    "url": "https://github.com/shukebeta/pi-claude-bearer/issues"
   },
   "engines": {
     "node": ">=22"

@@ -1,13 +1,13 @@
 # Architecture
 
-This document explains how `pi-anthropic-auth` applies Anthropic Claude Pro/Max OAuth compatibility shaping, and why it does so at Pi's transport layer rather than through an event hook.
+This document explains how `pi-claude-bearer` applies Claude bearer-token and proxy compatibility shaping, and why it does so at Pi's transport layer rather than through an event hook.
 
 ## Overview
 
 The extension re-registers Pi's built-in `anthropic` provider with two things:
 
 1. an `oauth` override that reuses Pi's native Anthropic login and hardens token refresh, and
-2. a thin `streamSimple` transport wrapper that shapes outgoing OAuth requests.
+2. a thin `streamSimple` transport wrapper that shapes outgoing requests.
 
 The wrapper is the single shaping point.
 It delegates to Pi's own `streamSimpleAnthropic` and only injects an `onPayload` step, so it does not reimplement Pi's Anthropic transport.
@@ -38,28 +38,24 @@ flowchart TD
     B["Compaction (completeSimple)"] --> R
     C["Background agents (agentLoop)"] --> R
     R["pi-ai API registry (anthropic-messages)"] --> W["streamSimple wrapper"]
-    W --> D{"sk-ant-oat token?"}
-    D -->|"yes"| S["Inject onPayload shaping"]
-    D -->|"no"| P["Pass through unchanged"]
+    W --> S["Inject onPayload shaping"]
     S --> G["streamSimpleAnthropic delegate"]
-    P --> G
     G --> AN["Anthropic /v1/messages"]
 ```
+
+The wrapper is registered only for the `anthropic` provider, so anything routed through that provider is shaped regardless of token format.
 
 The wrapper must capture the built-in transport via `getApiProvider("anthropic-messages")` **before** registering itself.
 Delegating to the registered wrapper instead of the captured built-in would recurse infinitely.
 
-## OAuth gating
+## Provider-scoped shaping
 
-Shaping is gated on the resolved API key, available to the transport as `options.apiKey`.
-Anthropic OAuth access tokens carry an `sk-ant-oat` prefix, which is the same signal Pi's built-in provider uses internally to decide whether to emit Claude Code identity headers.
-
-When the token is not an Anthropic OAuth token, the payload passes through untouched.
-This replaces the previous, brittle approach of sniffing system-prompt markers and keeps API-key and non-Anthropic requests on Pi's normal path.
+Shaping is scoped to Pi's built-in `anthropic` provider, not to token shape.
+That makes bearer tokens, proxy-managed credentials, and other Anthropic-compatible upstreams all flow through the same shaping path without needing a prefix heuristic.
 
 ## What the wrapper does
 
-For OAuth requests, the injected `onPayload` runs `shapeAnthropicOAuthPayload`, which:
+For anthropic-provider requests, the injected `onPayload` runs `shapeAnthropicOAuthPayload`, which:
 
 1. normalizes assistant message ordering when Pi serializes `[tool_use..., text]` for Anthropic,
 2. replaces Pi's default system-prompt preamble with a minimal neutral prompt (de-fingerprinting), and
@@ -79,15 +75,14 @@ On the main loop, Pi still passes its own `onPayload` (which fires other extensi
 
 ## What stays untouched
 
-- Non-Anthropic providers (different `api`, so the token gate short-circuits to pass-through).
-- Plain Anthropic API-key requests (no `sk-ant-oat` token).
+- Non-Anthropic providers (different `api`, so they never register this wrapper).
 - Pi's built-in Anthropic model list (no `models` are registered).
 - Pi's native `/login anthropic` flow (handled by the `oauth` override).
 
 ## Related files
 
 - `src/index.ts` — captures the built-in transport and registers the override plus wrapper.
-- `src/oauth-transport.ts` — the token-gated `streamSimple` wrapper.
+- `src/oauth-transport.ts` — the provider-scoped `streamSimple` wrapper.
 - `src/request-shaping.ts` — the shaping pipeline applied via `onPayload`.
 - `src/system-prompt-shaping.ts` — minimal neutral prompt replacement.
 - `src/anthropic-oauth.ts` — OAuth login override and refresh fallback.

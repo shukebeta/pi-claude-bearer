@@ -38,6 +38,10 @@ export type AnthropicStreamSimple = (
  * extensions' `before_provider_request` handlers continue to run on the main
  * loop, and our shaping is applied last — closest to the wire.
  *
+ * The wrapper is registered only for Pi's `anthropic` provider, so upstream
+ * credentials can be rotated or proxied underneath without Pi caring about
+ * token format.
+ *
  * @param delegate The built-in Anthropic `streamSimple` transport, captured via
  *   `getApiProvider("anthropic-messages")` **before** this wrapper is
  *   registered.  It must be the underlying transport, never the registered

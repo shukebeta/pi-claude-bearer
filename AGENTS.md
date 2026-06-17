@@ -1,4 +1,4 @@
-# AGENTS Guide: pi-anthropic-auth
+# AGENTS Guide: pi-claude-bearer
 
 This file contains shared context for agents working in this repository.
 Keep it focused on information that multiple agents need: repository purpose, current architecture, constraints, commands, and known gotchas.
@@ -11,22 +11,22 @@ This repo currently includes skills for Anthropic OAuth debugging, Pi CLI repro 
 
 ### Overview
 
-`pi-anthropic-auth` is a small pnpm-based Pi package.
-Its purpose is to minimally override Pi's built-in `anthropic` provider to improve Claude Pro/Max OAuth compatibility without breaking Pi's normal Anthropic API-key behavior.
+`pi-claude-bearer` is a small pnpm-based Pi package.
+Its purpose is to minimally override Pi's built-in `anthropic` provider to improve Claude bearer-token and proxy compatibility without replacing Pi's normal Anthropic wiring.
 
 The design intent is explicitly minimal.
 Prefer wrapping or extending Pi's existing Anthropic behavior over replacing it wholesale.
 
 ### Primary Goal
 
-Preserve all of Pi's normal Anthropic UX while adding only the compatibility layers Pi still appears to be missing for Claude Pro/Max OAuth.
+Preserve all of Pi's normal Anthropic UX while adding only the compatibility layers Pi still appears to be missing for Claude bearer-token and proxy-backed Anthropic-compatible setups.
 
 That means preserving:
 
 1. Built-in provider name: `anthropic`
 2. Built-in model list
-3. Normal Anthropic API-key behavior
-4. Native `/login anthropic` UX
+3. Native `/login anthropic` UX
+4. Pi's built-in Anthropic transport, extended with provider-scoped shaping
 
 ### Current Status
 
@@ -35,10 +35,10 @@ The current implementation does the following:
 1. Re-registers the built-in `anthropic` provider with an `oauth` override and a thin `streamSimple` transport wrapper
 2. Reuses Pi's native Anthropic login flow from `@earendil-works/pi-ai/oauth`
 3. Hardens refresh behavior so missing rotated refresh tokens fall back to the previous refresh token
-4. Wraps Pi's built-in Anthropic transport to shape OAuth requests on every call path (main loop, compaction, and background agents)
+4. Wraps Pi's built-in Anthropic transport to shape requests on every call path (main loop, compaction, and background agents)
 5. Prepends an Anthropic billing/content-consistency header block to `system[]`
 6. Replaces Pi's default system prompt preamble with a minimal neutral prompt during the same shaping pass
-7. Gates all shaping on the `sk-ant-oat` OAuth access-token prefix, so API-key and non-Anthropic requests pass through untouched
+7. Scopes shaping to the built-in `anthropic` provider seam, so bearer-token and proxy-backed requests are shaped too
 
 It wraps, but does not reimplement, Pi's built-in Anthropic streaming transport.
 The wrapper delegates to Pi's own `streamSimpleAnthropic` and only injects an `onPayload` shaping step.
@@ -52,8 +52,8 @@ If Pi already supports a behavior upstream, reuse it instead of copying it local
 
 ### Preserve Built-In Behavior By Default
 
-API-key Anthropic behavior is the baseline.
-Any OAuth-specific logic must be narrowly gated so it does not affect non-OAuth Anthropic requests.
+Pi's built-in Anthropic provider is the seam.
+Keep the wrapper thin and avoid replacing Pi's Anthropic transport unless a real compatibility gap forces it.
 
 ### Prefer Request Shaping Before Prompt Rewriting
 
@@ -77,7 +77,7 @@ It uses one Pi extension seam:
 
 The `streamSimple` wrapper is the single shaping point.
 It captures Pi's built-in `anthropic-messages` transport via `getApiProvider` before registering, then delegates to it while injecting an `onPayload` step that runs all provider-specific logic (billing header injection, message ordering, system prompt shaping).
-Shaping is gated on the `sk-ant-oat` OAuth access-token prefix, the same signal Pi's built-in provider uses internally.
+Shaping is scoped to the `anthropic` provider rather than the token prefix.
 
 Important upstream behavior confirmed from `pi-mono`:
 
@@ -291,7 +291,7 @@ pi \
   --model anthropic/claude-haiku-4-5 \
   --no-session \
   --tools read,grep,find,ls \
-  -e /Users/chris/development/pi/pi-anthropic-auth/src/index.ts \
+  -e /Users/chris/development/pi/pi-claude-bearer/src/index.ts \
   -p "How many lines are in @AGENTS.md ?"
 ```
 
@@ -316,7 +316,7 @@ Use `tool-use` by default when debugging real CLI flows so logs stay quiet until
 Current suites map roughly to:
 
 1. `test/anthropic-oauth.test.ts` — OAuth callback parsing, manual-code edge cases, and refresh-token rotation fallback.
-2. `test/oauth-transport.test.ts` — `sk-ant-oat` token gating, `onPayload` composition, and delegation to the built-in transport.
+2. `test/oauth-transport.test.ts` — provider-scoped shaping, `onPayload` composition, and delegation to the built-in transport.
 3. `test/request-shaping.test.ts` — billing header injection, system block layering, beta-header merging, and the structural messages-payload guard.
 4. `test/system-prompt-shaping.test.ts` — preamble replacement, appended-content preservation, and degraded-mode fallbacks.
 5. `test/pi-anthropic-ordering-experiment.test.ts` — pinned experiments documenting Pi's tool-use serialization behavior.
@@ -334,8 +334,8 @@ Priority areas for new tests:
 ### Provider Hook Scope
 
 `before_provider_request` only exposes the built payload, not the provider name or auth.
-The current design avoids this entirely: shaping runs in the `streamSimple` transport wrapper, where the resolved `apiKey` is available and OAuth is detected by the `sk-ant-oat` prefix.
-The former payload-structure guard (`isOAuthAnthropicPayload`) was removed in favor of this token gate.
+The current design avoids this entirely: shaping runs in the `streamSimple` transport wrapper, which is registered for the `anthropic` provider itself, so any request routed through that provider is shaped without caring about token format.
+The former payload-structure guard (`isOAuthAnthropicPayload`) was removed in favor of provider-scoped shaping.
 
 ### `model_select` Does Not Fire At Startup
 

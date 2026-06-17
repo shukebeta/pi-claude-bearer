@@ -34,5 +34,5 @@ export function debugLog(scope: string, data: unknown): void {
     return;
   }
 
-  console.error(`[pi-anthropic-auth][debug] ${scope} ${JSON.stringify(data)}`);
+  console.error(`[pi-claude-bearer][debug] ${scope} ${JSON.stringify(data)}`);
 }

@@ -59,10 +59,10 @@ function createOAuthPayload(overrides: Record<string, unknown> = {}) {
   };
 }
 
-test("shapes any anthropic-messages payload (OAuth gating handled by the transport)", () => {
-  // shapeAnthropicOAuthPayload no longer sniffs system-prompt markers: the
-  // transport wrapper gates on the sk-ant-oat token, so this function shapes
-  // whatever valid anthropic-messages payload it is handed.
+test("shapes any anthropic-messages payload (provider-scoped)", () => {
+  // shapeAnthropicOAuthPayload no longer sniffs system-prompt markers.
+  // The transport wrapper scopes this to Pi's anthropic provider, so this
+  // function shapes whatever valid anthropic-messages payload it is handed.
   const payload = {
     model: TEST_MODEL,
     stream: true,
