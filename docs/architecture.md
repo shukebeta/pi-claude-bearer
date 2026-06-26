@@ -53,6 +53,28 @@ Delegating to the registered wrapper instead of the captured built-in would recu
 Shaping is scoped to Pi's built-in `anthropic` provider, not to token shape.
 That makes bearer tokens, proxy-managed credentials, and other Anthropic-compatible upstreams all flow through the same shaping path without needing a prefix heuristic.
 
+## Deployment modes
+
+Auth and routing are configured through pi-native `models.json`
+(`apiKey`/`baseUrl`, with `$ENV` interpolation); the extension manages neither,
+and no `/login` is required. The same shaping serves both modes:
+
+- **Native** — a real Anthropic base URL and a real `sk-ant-oat` token. Pi's
+  built-in provider detects the `sk-ant-oat` token (`isOAuthToken`), sends it as
+  a Bearer token, and adds the Claude Code identity headers and tool rename. The
+  extension de-fingerprints the system prompt.
+- **Gateway / pass-through** — a user-supplied gateway base URL and an opaque
+  nick. The nick is not `sk-ant-oat`, so Pi takes the `x-api-key` branch (no
+  Bearer, no Claude Code disguise) and sends `x-api-key: <nick>` to the gateway.
+  The gateway looks the nick up, swaps in the real upstream URL and Bearer
+  token, and forwards the body **unchanged** to Anthropic.
+
+Because the gateway passes the body through, the system prompt in that body must
+already be de-fingerprinted before it leaves pi — and in gateway mode Pi does
+none of its own disguise. This is why shaping is **unconditional** (not gated on
+token format): a non-`sk-ant-oat` nick would otherwise let Pi's verbose,
+third-party-flagged system prompt reach Anthropic unmodified.
+
 ## What the wrapper does
 
 For anthropic-provider requests, the injected `onPayload` runs `shapeAnthropicOAuthPayload`, which:

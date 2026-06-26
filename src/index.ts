@@ -11,7 +11,10 @@ export default function (pi: ExtensionAPI) {
   const builtinTransport = getApiProvider("anthropic-messages");
 
   // Re-register the built-in `anthropic` provider with:
-  //   1. our OAuth login + refresh override (`oauth`), and
+  //   1. a minimal `oauth` override whose only divergence from Pi's built-in is
+  //      refresh-token-loss hardening for the browser `/login anthropic` flow
+  //      (auth is otherwise supplied via pi-native `models.json`; no `/login`
+  //      is required for the native or gateway deployments), and
   //   2. a thin transport wrapper (`streamSimple`) that applies Claude Code
   //      request shaping on every Anthropic call path.
   //

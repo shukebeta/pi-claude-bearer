@@ -33,61 +33,87 @@ pi -e npm:pi-claude-bearer
 
 ## Usage
 
-1. Run `/login anthropic` as usual — Pi's native Anthropic login flow is preserved.
-2. Select a Claude bearer or proxy-backed model and start chatting. The extension handles compatibility transparently.
-3. Anything routed through `anthropic` gets the same shaping, which is intended for bearer-token and gateway-backed setups.
+The extension owns **only** request shaping. Auth and routing are configured
+through pi-native `~/.pi/agent/models.json`, so **no `/login` is required** for
+either supported deployment:
 
-### Claude Bearer Token
+- **Native** — a real Anthropic base URL plus a real `sk-ant-oat` token
+  (including a long-lived `claude setup-token` token). Pi's built-in provider
+  sends the Bearer token and the Claude Code identity headers; the extension
+  de-fingerprints the system prompt.
+- **Gateway / proxy** — your gateway's base URL plus an opaque lookup token (a
+  "nick") sent as `x-api-key`. The gateway performs the real Bearer auth and
+  Claude Code disguise upstream; the extension only de-fingerprints the system
+  prompt.
 
-If you have a long-lived Claude bearer token, you can skip the browser login flow entirely.
+Both set the token (and, for the gateway, the base URL) via the provider's
+`apiKey`/`baseUrl` in `models.json`. Values support `$ENV` interpolation
+(`$VAR` or `${VAR}`). Every request routed through the `anthropic` provider is
+shaped (billing header, system-prompt normalisation, message ordering),
+regardless of token format.
 
-Set the token in your environment before launching pi:
+### Native (`sk-ant-oat` token)
+
+Mint a long-lived token with `claude setup-token`, expose it as an environment
+variable — the conventional name is `CLAUDE_CODE_OAUTH_TOKEN` — and reference it
+from `models.json`:
 
 ```bash
-export ANTHROPIC_OAUTH_TOKEN=sk-ant-oat01-...
+export CLAUDE_CODE_OAUTH_TOKEN=sk-ant-oat01-...
 ```
-
-Then run `/login anthropic` once.
-The extension detects the environment variable, stores the token as credentials, and skips the browser flow.
-Subsequent requests use the token directly — no refresh is attempted as long as the token remains valid.
-
-Once the token is stored, you can unset the environment variable; pi re-uses the stored credentials on future launches.
-
-### Using with a Rotating Proxy
-
-This project adds support for routing all Anthropic requests through a local proxy — useful when you want to spread load across multiple Claude Pro/Max accounts so that one account's 5-hour usage window expiring mid-session doesn't interrupt your work.
-
-It is designed to work with [shukebeta/agent-quota-gateway](https://github.com/shukebeta/agent-quota-gateway), a gateway that rotates across multiple Anthropic accounts automatically.
-It also works with other Anthropic-compatible vendors and gateways that expose an Anthropic Messages API.
-
-Configure `~/.pi/agent/models.json`:
 
 ```json
 {
   "providers": {
     "anthropic": {
-      "baseUrl": "http://your-proxy-host:port"
+      "apiKey": "$CLAUDE_CODE_OAUTH_TOKEN"
     }
   }
 }
 ```
 
-Then store any non-empty string as the access token in `~/.pi/agent/auth.json` (the proxy handles real authentication):
+Pi resolves `$CLAUDE_CODE_OAUTH_TOKEN` at launch, sends it as a Bearer token with
+the Claude Code identity headers, and the model is usable without `/login`.
+Relaunch pi to pick up a rotated token.
+
+### Gateway / rotating proxy
+
+Routing Anthropic requests through a local gateway lets you spread load across
+multiple Claude Pro/Max accounts, so one account's 5-hour usage window expiring
+mid-session doesn't interrupt your work. It is designed to work with
+[shukebeta/agent-quota-gateway](https://github.com/shukebeta/agent-quota-gateway),
+a gateway that rotates across multiple Anthropic accounts automatically, and
+also works with other Anthropic-compatible gateways that expose an Anthropic
+Messages API.
+
+Point the provider at the gateway and pass the gateway's lookup nick as
+`apiKey`. Because the nick is not an `sk-ant-oat` token, Pi sends it as
+`x-api-key` (not Bearer) and skips its own Claude Code disguise; the gateway
+uses the nick to look up the real upstream token, swaps in the real URL and
+Bearer token, and forwards to Anthropic:
 
 ```json
 {
-  "anthropic": {
-    "type": "oauth",
-    "access": "your-proxy-token",
-    "refresh": "",
-    "expires": 1813218019502
+  "providers": {
+    "anthropic": {
+      "baseUrl": "http://your-gateway-host:port",
+      "apiKey": "your-nick"
+    }
   }
 }
 ```
 
-Or use the `ANTHROPIC_OAUTH_TOKEN` environment variable and run `/login anthropic` once to populate `auth.json` automatically.
+You can also interpolate the nick from the environment with
+`"apiKey": "$YOUR_NICK_ENV"`. No `/login` and no stored `oauth` credential are
+required. Since Pi skips its disguise in this mode, the extension's
+unconditional system-prompt de-fingerprinting is what keeps the pass-through
+body clean for the gateway to forward.
 
-All Claude Code request shaping (billing headers, system prompt normalisation, message ordering) applies normally, because the extension shapes every request to the `anthropic` provider.
+### Browser login
+
+Pi's native `/login anthropic` browser flow still works for interactive Claude
+Pro/Max sessions. The extension keeps a minimal `oauth` override whose only
+divergence from Pi's built-in is hardening against refresh-token loss.
 
 ## Development
 

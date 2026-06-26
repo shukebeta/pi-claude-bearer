@@ -3,7 +3,6 @@ import { loginAnthropic } from "@earendil-works/pi-ai/oauth";
 import { onTestFinished, test } from "vitest";
 
 import {
-  ANTHROPIC_OAUTH_TOKEN_ENV,
   anthropicOAuthOverride,
   mergeRefreshedCredentials,
 } from "#src/anthropic-oauth";
@@ -272,54 +271,7 @@ test("loginAnthropic rejects a non-URL string with a mismatched state fragment",
   );
 });
 
-// --- Long-lived token (ANTHROPIC_OAUTH_TOKEN env var) ---
-
-function withEnvToken(token: string | undefined, fn: () => void): void {
-  const original = process.env[ANTHROPIC_OAUTH_TOKEN_ENV];
-  if (token === undefined) {
-    delete process.env[ANTHROPIC_OAUTH_TOKEN_ENV];
-  } else {
-    process.env[ANTHROPIC_OAUTH_TOKEN_ENV] = token;
-  }
-  onTestFinished(() => {
-    if (original === undefined) {
-      delete process.env[ANTHROPIC_OAUTH_TOKEN_ENV];
-    } else {
-      process.env[ANTHROPIC_OAUTH_TOKEN_ENV] = original;
-    }
-  });
-  fn();
-}
-
-const noop = () => {};
-const noopCallbacks = {
-  onAuth: noop,
-  onDeviceCode: noop,
-  onPrompt: async () => "",
-  onSelect: async () => undefined as string | undefined,
-};
-
-test("login returns the long-lived token when ANTHROPIC_OAUTH_TOKEN is set", async () => {
-  withEnvToken("sk-ant-oat01-long-lived-token", noop);
-
-  const credentials = await anthropicOAuthOverride.login(noopCallbacks);
-
-  assert.equal(credentials.access, "sk-ant-oat01-long-lived-token");
-  assert.equal(credentials.refresh, "");
-  assert.ok(credentials.expires > Date.now(), "expires should be in the future");
-  assert.ok(
-    credentials.expires <= Date.now() + 366 * 24 * 60 * 60 * 1000,
-    "expires should be within ~1 year",
-  );
-});
-
-test("login trims whitespace from ANTHROPIC_OAUTH_TOKEN", async () => {
-  withEnvToken("  sk-ant-oat01-long-lived-token  ", noop);
-
-  const credentials = await anthropicOAuthOverride.login(noopCallbacks);
-
-  assert.equal(credentials.access, "sk-ant-oat01-long-lived-token");
-});
+// --- refreshToken hardening ---
 
 test("refreshToken returns credentials unchanged when refresh is empty", async () => {
   const credentials = {
