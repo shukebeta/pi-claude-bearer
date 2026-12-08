@@ -84,7 +84,7 @@ Important upstream behavior confirmed from `pi-mono`:
 1. Re-registering `anthropic` with `oauth` overrides `/login anthropic` auth handling without replacing built-in models
 2. Omitting `models` preserves Pi's built-in Anthropic model list
 3. `registerProvider({ api, streamSimple })` routes through pi-ai's singleton API registry (`registerApiProvider`), so the wrapper intercepts every `anthropic-messages` call path, including `completeSimple` compaction and `agentLoop` background work
-4. `before_provider_request` only fires for the interactive agent loop, so it cannot reach auxiliary OAuth calls — this is why the wrapper replaced the former hook-based shaping
+4. `before_provider_request` only fires for the interactive agent loop, so it cannot reach auxiliary Anthropic call paths — this is why the wrapper replaced the former hook-based shaping
 
 ### Local Files
 
@@ -92,9 +92,9 @@ Current source layout:
 
 1. `src/index.ts`: extension registration (OAuth override + transport wrapper)
 2. `src/anthropic-oauth.ts`: OAuth override wrapper and refresh fallback
-3. `src/oauth-transport.ts`: token-gated `streamSimple` wrapper that applies shaping on every Anthropic call path
-4. `src/request-shaping.ts`: Anthropic OAuth request shaping helpers
-5. `src/system-prompt-shaping.ts`: minimal Anthropic OAuth prompt replacement for Pi's default prompt
+3. `src/oauth-transport.ts`: provider-scoped `streamSimple` wrapper that applies shaping on every Anthropic call path
+4. `src/request-shaping.ts`: Anthropic provider request shaping helpers
+5. `src/system-prompt-shaping.ts`: minimal Anthropic provider prompt replacement for Pi's default prompt
 6. `src/debug.ts`: opt-in structured debug logging for live OAuth repros
 
 ### Project Skills
@@ -139,7 +139,7 @@ Pi's built-in Anthropic refresh helper currently expects a fresh `refresh_token`
 Other Pi OAuth providers already fall back to the previous refresh token when a new one is omitted.
 
 A second gap surfaced from Issue #18: `before_provider_request` is threaded only into the interactive agent loop's `streamFn`.
-Auxiliary Anthropic OAuth calls bypass it — built-in compaction/summarization issues `completeSimple` without `onPayload`, and third-party background agents (for example pi-observational-memory's observer, reflector, and dropper running via `agentLoop`) use pi-ai's bare `streamSimple`.
+Auxiliary Anthropic call paths bypass it — built-in compaction/summarization issues `completeSimple` without `onPayload`, and third-party background agents (for example pi-observational-memory's observer, reflector, and dropper running via `agentLoop`) use pi-ai's bare `streamSimple`.
 Those requests reached Anthropic with no billing header and were rejected as third-party app usage.
 The transport wrapper closes this gap on our side by shaping at the registry transport rather than the hook.
 
@@ -326,7 +326,7 @@ Priority areas for new tests:
 1. OAuth callback parsing
 2. Refresh fallback when `refresh_token` is omitted
 3. Billing header generation
-4. OAuth-only request-body shaping
+4. Anthropic-provider request-body shaping
 5. System prompt shaping boundaries (preamble anchors, appended content preservation, fallback paths)
 
 ## Gotchas
@@ -352,7 +352,7 @@ Provider-specific logic cannot be reliably gated in `before_agent_start`.
 
 Pi threads its `before_provider_request` hook (`onPayload`) into the main agent loop's `streamFn` only.
 Built-in compaction (`completeSimple`) and third-party background agents (`agentLoop` with the default `streamSimple`) issue Anthropic requests through the same singleton API-registry transport but without that hook.
-Any shaping that must apply to every OAuth request belongs in the transport wrapper, not in `before_provider_request`.
+Any shaping that must apply to every Anthropic-provider request belongs in the transport wrapper, not in `before_provider_request`.
 
 ### Avoid Over-Porting From OpenCode
 
@@ -363,7 +363,7 @@ Pi's built-in Anthropic provider is already much closer to the desired Claude Co
 ### Registering `streamSimple`
 
 The extension registers a `streamSimple` wrapper, because hooks proved insufficient: `before_provider_request` does not fire for compaction or background-agent calls (Issue #18).
-The wrapper stays thin — it delegates to Pi's own `streamSimpleAnthropic` and only injects an `onPayload` shaping step gated on the OAuth token.
+The wrapper stays thin — it delegates to Pi's own `streamSimpleAnthropic` and injects an `onPayload` shaping step unconditionally for requests routed through the `anthropic` provider.
 It must capture the built-in transport via `getApiProvider("anthropic-messages")` *before* registering, or delegation would recurse into the wrapper itself.
 
 ### Model ID Alias Drift

@@ -141,7 +141,8 @@ Prefer reusing Pi behavior from `@earendil-works/pi-ai/oauth` over copying upstr
 When writing event handlers that consume Pi SDK types, prefer lean local payload interfaces over full SDK event types.
 The SDK may not export all event interfaces, and exported types often require fields the handler does not read.
 Define a minimal interface with only the fields the handler uses.
-Note that `before_provider_request` exposes only the built payload, not the provider name — gate OAuth-only logic on payload structure (`isOAuthAnthropicPayload`), not provider metadata.
+Note that `before_provider_request` exposes only the built payload, not the provider name, and only runs on the interactive agent loop.
+Provider-scoped shaping that must cover compaction and background-agent calls belongs in the registered `anthropic` transport wrapper, not in a payload-structure gate.
 
 When a shared function parameter must accept SDK content types, prefer a minimal structural supertype like `{ type: string }` over an index-signature type like `{ type: string; [key: string]: unknown }`.
 SDK interfaces lack index signatures; index-signature parameters force `as unknown as` double-casts at call sites.

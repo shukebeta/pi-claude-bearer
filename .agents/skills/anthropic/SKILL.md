@@ -19,7 +19,7 @@ compatibility: Intended for the pi-claude-bearer repository and Pi Anthropic com
 2. Prefer the thinnest fix that works.
 3. Preserve Pi's built-in Anthropic behavior by default.
 4. Prefer request shaping before prompt rewriting.
-5. Avoid `streamSimple` unless hooks are clearly insufficient — they are insufficient for compaction and background-agent calls, which is why this repo wraps the transport (Issue #18).
+5. Use the thin `streamSimple` wrapper when shaping must cover compaction and background-agent calls, and deepen the override only when the wrapper's delegate cannot provide the required control (Issue #18).
 
 ## Repo-Specific Findings
 
@@ -31,7 +31,7 @@ compatibility: Intended for the pi-claude-bearer repository and Pi Anthropic com
 ### Confirmed local fixes
 
 - Refresh fallback preserves the previous refresh token when Anthropic omits `refresh_token`.
-- OAuth Anthropic payload shaping prepends an `x-anthropic-billing-header` system block.
+- Anthropic-provider payload shaping prepends an `x-anthropic-billing-header` system block.
 - The billing block must not add `cache_control`, or Anthropic can reject the request for exceeding the cache-control block limit.
 - Assistant message ordering must be normalized when Pi serializes `[tool_use..., text]` for Anthropic.
 - Pi's default system prompt can act as an Anthropic fingerprint and trigger disguised rejection errors.
@@ -69,7 +69,7 @@ This workflow has already been used successfully in this repo to validate:
 
 - If a minimal custom `--system-prompt` succeeds but the default Pi prompt fails, suspect prompt fingerprinting.
 - If failures happen only after tool use or multi-turn flows, inspect serialized Anthropic message ordering.
-- Use `PI_ANTHROPIC_AUTH_DEBUG=tool-use` to log only tool-using Anthropic OAuth requests, or `PI_ANTHROPIC_AUTH_DEBUG=all` to log every shaped OAuth request.
+- Use `PI_ANTHROPIC_AUTH_DEBUG=tool-use` to log only tool-using Anthropic requests, or `PI_ANTHROPIC_AUTH_DEBUG=all` to log every shaped request.
 - If validation errors mention block counts or payload shape, inspect `system[]`, `cache_control`, and `messages` ordering.
 
 ## Implementation Guidance
@@ -85,7 +85,7 @@ All request shaping runs in the transport wrapper (`src/oauth-transport.ts`), wh
 - system prompt de-fingerprinting (replaces Pi's default preamble with a minimal neutral prompt)
 
 Scope shaping to the `anthropic` provider instead of token shape.
-This covers every OAuth call path, including compaction and background agents.
+This covers every Anthropic-provider call path, including compaction and background agents.
 
 ### Why not `before_provider_request` or `before_agent_start`
 
