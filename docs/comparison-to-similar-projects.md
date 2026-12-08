@@ -16,7 +16,7 @@ The current design tries to preserve:
 1. the built-in provider name: `anthropic`
 2. Pi's built-in model list
 3. the native `/login anthropic` user experience
-4. Pi's built-in Anthropic transport unless a proven compatibility gap requires shaping it
+4. Pi's built-in Anthropic transport, extended by a thin provider-scoped wrapper rather than replaced
 
 In practice, that means preferring:
 
@@ -55,13 +55,13 @@ Its extension owns or overrides:
 
 #### 1. Transport ownership
 
-This repo deliberately avoids replacing Pi's built-in Anthropic streaming transport.
+This repo deliberately keeps Pi's built-in Anthropic streaming transport as the delegate behind a thin wrapper.
 
 `pi-anthropic-oauth` does replace it by registering its own `streamSimple` implementation.
 That gives it full control over headers, message conversion, tools, thinking blocks, and stream parsing, but it also increases maintenance surface and upstream drift risk.
 
-For this repository, that is a poor default trade-off.
-The current evidence still supports staying hook-based unless a transport-level gap is proven.
+For this repository, that full replacement is a poor default trade-off.
+The shipped thin wrapper provides the required transport-level coverage without taking ownership of streaming, conversion, or response parsing.
 
 #### 2. OAuth implementation depth
 
@@ -106,7 +106,7 @@ Compared with `pi-anthropic-oauth`, this repo already includes some targeted Ant
 2. `x-anthropic-billing-header` injection
 3. avoiding an extra `cache_control` block on the billing header system block
 4. assistant tool-use ordering normalization when text trails `tool_use` content in the same assistant turn
-5. minimal Pi prompt de-fingerprinting for OAuth payloads
+5. minimal Pi prompt de-fingerprinting for Anthropic provider payloads
 
 Those are well aligned with this repo's stated goal: patch the smallest proven compatibility gaps without taking over the entire provider.
 
@@ -135,8 +135,7 @@ The following choices from `pi-anthropic-oauth` do not fit this repository's cur
 
 `pi-anthropic-oauth` is a useful reference for what a full-provider Anthropic OAuth override looks like inside Pi.
 
-It does not currently justify changing this repository's architecture.
-The main lesson is the opposite: keep the override thin unless a concrete transport-level failure proves that hooks are insufficient.
+The main lesson for this repository is to keep the override thin and provider-scoped, delegating to Pi's built-in transport rather than reimplementing it.
 
 ## `opencode-anthropic-auth`
 

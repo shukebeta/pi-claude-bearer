@@ -13,11 +13,16 @@ The purpose of this document is to preserve the hard-fought compatibility lesson
 
 For broader notes on how this repo compares to neighboring projects, see [../comparison-to-similar-projects.md](../comparison-to-similar-projects.md).
 
+## Status
+
+This analysis predates the transport-wrapper refactor, and its hook-based recommendation is superseded by the shipped provider-scoped `streamSimple` wrapper.
+For the current architecture, see [../architecture.md](../architecture.md).
+
 ## Current Conclusion
 
-The project should remain hook-based for now.
+The project uses a thin, provider-scoped `streamSimple` transport wrapper.
 
-The current evidence does not justify moving to a custom `streamSimple` transport override yet.
+The wrapper delegates to Pi's built-in Anthropic transport and injects shaping through `onPayload` for every request routed through the built-in `anthropic` provider.
 Pi already handles much of the compatibility work that OpenCode and `opencode-anthropic-auth` had to implement themselves.
 
 The current real-world result is encouraging:
@@ -88,7 +93,7 @@ Tests:
 
 ### Billing header injection
 
-This repo prepends an `x-anthropic-billing-header` system block for OAuth Anthropic payloads in `src/request-shaping.ts:118-137` and `src/request-shaping.ts:148-167`.
+This repo prepends an `x-anthropic-billing-header` system block for Anthropic provider payloads in `src/request-shaping.ts:118-137` and `src/request-shaping.ts:148-167`.
 
 This was validated by the real-world failure transition from request validation failure to Anthropic usage enforcement.
 
@@ -110,9 +115,9 @@ Relevant code and tests:
 1. `src/request-shaping.ts:148-185`
 2. `test/pi-anthropic-ordering-experiment.test.ts:37-195`
 
-### Minimal default-prompt replacement for Anthropic OAuth
+### Minimal default-prompt replacement for Anthropic provider requests
 
-This repo now uses `before_agent_start` to replace Pi's default prompt body with a minimal neutral prompt when the default Pi harness prompt is detected, while preserving project context.
+The transport `onPayload` step replaces Pi's default prompt body with a minimal neutral prompt when the default Pi harness prompt is detected, while preserving project context.
 
 Relevant code and tests:
 
@@ -228,11 +233,12 @@ The main remaining work is:
 
 Confidence: High.
 
-## Hook-Based Versus Deeper Override
+## Hook Coverage and the Transport Wrapper
 
 ### What `before_provider_request` can handle
 
-The current Pi extension seam can replace the serialized payload, as shown in `pi-mono/packages/coding-agent/src/core/extensions/runner.ts:757-789` and `pi-mono/packages/coding-agent/src/core/extensions/types.ts:574-578`.
+The `before_provider_request` hook can replace the serialized payload in the interactive agent loop, as shown in `pi-mono/packages/coding-agent/src/core/extensions/runner.ts:757-789` and `pi-mono/packages/coding-agent/src/core/extensions/types.ts:574-578`.
+It is an available extension seam, but it is not this repo's current shaping seam.
 
 That is sufficient for:
 
@@ -254,13 +260,15 @@ That means hooks cannot directly solve:
 4. transport retry behavior
 5. per-request fetch interception
 
-Those would require a deeper override such as registering `streamSimple`.
+Those require a deeper provider override such as registering `streamSimple`.
 
-### Recommendation
+### Current transport decision
 
-Do not move to `streamSimple` unless a concrete failure is traced to a transport-level behavior that hooks cannot touch.
+Pi threads `before_provider_request` only into the interactive agent loop's transport call.
+Compaction and background-agent calls bypass that hook, so the shipped provider-scoped wrapper captures Pi's built-in transport and injects a composed `onPayload` step at the registry boundary.
+The wrapper keeps shaping unconditional for requests routed through `anthropic`, rather than inferring auth mode from a token prefix or payload structure.
 
-Current evidence still supports remaining hook-based.
+The wrapper extends the built-in transport without reimplementing its streaming behavior.
 
 ## Current Plan
 
@@ -282,9 +290,9 @@ The purpose remains to classify any future failures correctly:
 
 1. prompt fingerprint issue
 2. request-shape issue that hooks can solve
-3. transport-level issue that would justify a deeper override
+3. transport-level issue that requires extending the wrapper or its built-in delegate
 
-### Priority 2: Preserve the hook-based design unless validation disproves it
+### Priority 2: Preserve the thin provider-scoped transport wrapper
 
 The current code now covers:
 
@@ -292,9 +300,9 @@ The current code now covers:
 2. billing-header injection
 3. cache-control block-limit avoidance
 4. assistant tool-order normalization
-5. minimal default-prompt replacement for Anthropic OAuth
+5. minimal default-prompt replacement for Anthropic provider requests
 
-Do not introduce `streamSimple` unless a real failing case is shown to require transport control.
+Keep shaping unconditional for requests routed through `anthropic`; do not reintroduce a token-prefix or payload-shape gate.
 
 ### Priority 3: Keep regression coverage focused on proven breakpoints
 
@@ -307,12 +315,12 @@ The current high-value test areas are:
 5. assistant tool-order normalization
 6. minimal default-prompt replacement
 
-### Priority 4: Keep the repo small and explicit
+### Priority 4: Keep the provider seam small and explicit
 
-Prefer preserving the current hook-based shape unless a new concrete failure proves it insufficient.
+Prefer extending the thin wrapper around Pi's built-in transport over reimplementing `streamSimple` or changing unrelated providers.
 
 ## Decision Record
 
-Current decision: keep the override thin and hook-based.
+Current decision: keep the override thin and provider-scoped through a `streamSimple` wrapper.
 
-Only move deeper if a real Pi Anthropic OAuth failure is shown to require one of the transport behaviors that extension hooks cannot reach.
+The wrapper delegates to Pi's transport and applies shaping on every Anthropic call path while preserving Pi's built-in provider and model behavior.

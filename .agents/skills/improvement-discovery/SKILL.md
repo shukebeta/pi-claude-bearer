@@ -81,7 +81,7 @@ Ordered from most impactful (structural) to least (cosmetic).
 | Relay-only dependencies | A function stores fields it only passes along | Move the fields to the consumer |
 | Platform type threading | Pi SDK types deep in pure helpers | Push to the boundary; capture a value object |
 | Wide parameter lists | 5+ params, some always travel together | Group into value objects |
-| Provider-gating in the wrong hook | OAuth logic gated on absent provider metadata | Gate on payload shape (`isOAuthAnthropicPayload`) |
+| Provider-gating in the wrong hook | Provider metadata is unavailable or auxiliary calls bypass the hook | Apply shaping at the provider transport boundary (`anthropic`'s `streamSimple` wrapper) |
 
 ### Category D: Testability
 
