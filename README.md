@@ -129,13 +129,13 @@ divergence from Pi's built-in is hardening against refresh-token loss.
 pnpm install      # install dependencies
 pnpm run check    # typecheck
 pnpm test         # run tests
-pnpm run build    # compile
+pnpm run lint     # lint
 ```
 
-### Load a Local Build
+### Load the Local Extension
 
 ```bash
-pi -e /absolute/path/to/pi-claude-bearer/dist/index.js
+pi -e /absolute/path/to/pi-claude-bearer/src/index.ts
 ```
 
 ### Debug Logging
