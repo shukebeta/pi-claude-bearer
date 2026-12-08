@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.6.0](https://github.com/shukebeta/pi-claude-bearer/compare/v0.5.1...v0.6.0) (2026-12-08)
+
+
+### Features
+
+* support long-lived tokens via ANTHROPIC_OAUTH_TOKEN env var ([9eaf812](https://github.com/shukebeta/pi-claude-bearer/commit/9eaf8124d83f749fa8441206a769dc588c198883))
+
+
+### Documentation
+
+* align guidance with transport wrapper ([#6](https://github.com/shukebeta/pi-claude-bearer/issues/6)) ([f1db94e](https://github.com/shukebeta/pi-claude-bearer/commit/f1db94e210c7bbe5267161f83e9f1de31a0a1a96))
+* document rotating proxy support and long-lived token usage ([05bd2cd](https://github.com/shukebeta/pi-claude-bearer/commit/05bd2cd17de69bd613b6d9907a244e305f09cbb0))
+* fix README development commands and load path ([#5](https://github.com/shukebeta/pi-claude-bearer/issues/5)) ([88fd1a6](https://github.com/shukebeta/pi-claude-bearer/commit/88fd1a644c4489ac9f8b5ffcbe75fb6bc5adf3fa))
+* link to shukebeta/agent-quota-gateway ([71e0526](https://github.com/shukebeta/pi-claude-bearer/commit/71e0526ab34394958dc7ec871614d2d1bb95a052))
+
 ## [0.5.1](https://github.com/gotgenes/pi-anthropic-auth/compare/v0.5.0...v0.5.1) (2026-06-11)
 
 

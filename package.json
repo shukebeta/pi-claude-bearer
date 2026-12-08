@@ -1,6 +1,6 @@
 {
   "name": "pi-claude-bearer",
-  "version": "0.5.1",
+  "version": "0.6.0",
   "description": "Pi extension package for Claude bearer token compatibility",
   "author": {
     "name": "Chris Lasher"
